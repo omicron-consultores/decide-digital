@@ -1,5 +1,7 @@
-// TODO: considerar `import "server-only"` (paquete aparte) para impedir que este
-// módulo llegue al bundle del navegador.
+// Falla el build si un componente de cliente importa este módulo:
+// el cliente de base de datos nunca debe llegar al navegador.
+import "server-only";
+
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "@/generated/prisma/client";
