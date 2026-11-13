@@ -1,0 +1,78 @@
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+
+import type { TenantPack } from "./types";
+
+/**
+ * Aplica un paquete de cliente a la base de datos de forma IDEMPOTENTE:
+ * se puede ejecutar muchas veces sin duplicar registros.
+ *
+ * - Cliente, unidades, roles y parámetros: `upsert` por su clave natural
+ *   (slug; tenantId+code; tenantId+key). Si ya existen, se actualizan con los
+ *   valores del paquete (el paquete es la fuente de verdad al ejecutar el seed).
+ * - Permisos de cada rol: se sincronizan con la lista del paquete (se añaden los
+ *   que faltan y se quitan los que sobran). Es configuración, no dato de negocio.
+ * - Lo que exista en la base y ya no esté en el paquete NO se borra ni se desactiva.
+ *
+ * Todo ocurre en una transacción: si algo falla, el cliente queda como estaba.
+ * Usa el cliente Prisma base a propósito: es una tarea de sistema (seed), no una
+ * acción de usuario, así que no pasa por tenantDb()/assertCan().
+ */
+export async function applyTenantPack(prisma: PrismaClient, pack: TenantPack): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const tenant = await tx.tenant.upsert({
+      where: { slug: pack.tenant.slug },
+      create: pack.tenant,
+      update: pack.tenant,
+    });
+    const tenantId = tenant.id;
+
+    // Unidades en orden: el padre debe existir antes que sus hijas.
+    const unitIdByCode = new Map<string, string>();
+    for (const unit of pack.orgUnits) {
+      let parentId: string | null = null;
+      if (unit.parentCode) {
+        const found = unitIdByCode.get(unit.parentCode);
+        if (!found) {
+          throw new Error(
+            `Paquete "${pack.tenant.slug}": la unidad "${unit.code}" referencia al padre "${unit.parentCode}", que no está definido antes.`,
+          );
+        }
+        parentId = found;
+      }
+      const data = { name: unit.name, kind: unit.kind, parentId };
+      const saved = await tx.orgUnit.upsert({
+        where: { tenantId_code: { tenantId, code: unit.code } },
+        create: { tenantId, code: unit.code, ...data },
+        update: data,
+      });
+      unitIdByCode.set(unit.code, saved.id);
+    }
+
+    for (const role of pack.roles) {
+      const data = { name: role.name, scope: role.scope, isSystem: true };
+      const saved = await tx.role.upsert({
+        where: { tenantId_key: { tenantId, key: role.key } },
+        create: { tenantId, key: role.key, ...data },
+        update: data,
+      });
+
+      const permissions = [...new Set(role.permissions)];
+      await tx.rolePermission.deleteMany({
+        where: { roleId: saved.id, permission: { notIn: permissions } },
+      });
+      await tx.rolePermission.createMany({
+        data: permissions.map((permission) => ({ tenantId, roleId: saved.id, permission })),
+        skipDuplicates: true,
+      });
+    }
+
+    for (const [key, value] of Object.entries(pack.settings)) {
+      const json = value as Prisma.InputJsonValue;
+      await tx.tenantSetting.upsert({
+        where: { tenantId_key: { tenantId, key } },
+        create: { tenantId, key, value: json },
+        update: { value: json },
+      });
+    }
+  });
+}

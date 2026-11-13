@@ -1,0 +1,190 @@
+// Esquema núcleo de Decide Digital (punto 1.1).
+// Fuente: docs/04-modelo-de-datos.md. Solo organización, acceso y auditoría:
+// temas, reuniones, decisiones y compromisos llegan en F2.
+//
+// Convenciones:
+// - Modelos y campos en inglés (camelCase); tablas y columnas en snake_case vía @@map / @map.
+// - Ids UUID nativos de PostgreSQL (@db.Uuid).
+// - Ids de usuario (userId, actorId, updatedById) son String de texto: los genera
+//   Better Auth (punto 1.2), que no usa UUID. Por ahora sin relación a `user`.
+// - Fechas en UTC como timestamptz.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrgUnitKind {
+  GENERAL_MANAGEMENT
+  MANAGEMENT
+  SUPPORT_UNIT
+  OTHER
+
+  @@map("org_unit_kind")
+}
+
+enum RoleScope {
+  OWN_UNIT
+  ALL_UNITS
+
+  @@map("role_scope")
+}
+
+/// Cliente (organización que usa la plataforma). Única tabla de negocio sin tenantId.
+model Tenant {
+  id              String   @id @default(uuid()) @db.Uuid
+  slug            String   @unique
+  name            String
+  legalName       String   @map("legal_name")
+  timezone        String
+  topicCodePrefix String   @map("topic_code_prefix")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  settings    TenantSetting[]
+  counters    TenantCounter[]
+  orgUnits    OrgUnit[]
+  roles       Role[]
+  permissions RolePermission[]
+  memberships Membership[]
+  auditEvents AuditEvent[]
+
+  @@map("tenants")
+}
+
+/// Parámetros y terminología por cliente (ver docs/07-variabilidad.md).
+model TenantSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  key         String
+  value       Json
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById String?  @map("updated_by_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, key])
+  @@map("tenant_settings")
+}
+
+/// Secuencias por cliente para códigos (ej. key "topic:2026").
+/// Se incrementa dentro de la transacción que crea el registro.
+model TenantCounter {
+  tenantId String @map("tenant_id") @db.Uuid
+  key      String
+  value    Int    @default(0)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@id([tenantId, key])
+  @@map("tenant_counters")
+}
+
+/// Unidad organizacional (árbol por cliente).
+model OrgUnit {
+  id        String      @id @default(uuid()) @db.Uuid
+  tenantId  String      @map("tenant_id") @db.Uuid
+  parentId  String?     @map("parent_id") @db.Uuid
+  code      String
+  name      String
+  kind      OrgUnitKind
+  isActive  Boolean     @default(true) @map("is_active")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  parent      OrgUnit?     @relation("OrgUnitTree", fields: [parentId], references: [id])
+  children    OrgUnit[]    @relation("OrgUnitTree")
+  memberships Membership[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, parentId])
+  @@map("org_units")
+}
+
+/// Rol definido por cliente. Los roles plantilla (isSystem) no se borran.
+model Role {
+  id        String    @id @default(uuid()) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  key       String
+  name      String
+  scope     RoleScope
+  isSystem  Boolean   @default(false) @map("is_system")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id])
+  permissions RolePermission[]
+  memberships Membership[]
+
+  @@unique([tenantId, key])
+  @@map("roles")
+}
+
+/// Acción permitida a un rol. `permission` es una clave del catálogo en código
+/// (src/server/authz/permissions.ts). tenantId está denormalizado para que
+/// tenantDb() filtre esta tabla igual que las demás (regla 1 de 04-modelo-de-datos).
+model RolePermission {
+  tenantId   String @map("tenant_id") @db.Uuid
+  roleId     String @map("role_id") @db.Uuid
+  permission String
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  @@id([roleId, permission])
+  @@index([tenantId, roleId])
+  @@map("role_permissions")
+}
+
+/// Pertenencia de un usuario a un cliente (v0: un rol por cliente).
+model Membership {
+  id            String    @id @default(uuid()) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  /// Id de usuario de Better Auth (tabla `user`, punto 1.2). Sin relación por ahora.
+  userId        String    @map("user_id")
+  orgUnitId     String    @map("org_unit_id") @db.Uuid
+  roleId        String    @map("role_id") @db.Uuid
+  positionTitle String    @map("position_title")
+  isActive      Boolean   @default(true) @map("is_active")
+  startsAt      DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime? @map("ends_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  orgUnit OrgUnit @relation(fields: [orgUnitId], references: [id])
+  role    Role    @relation(fields: [roleId], references: [id])
+
+  @@unique([tenantId, userId])
+  @@index([tenantId, orgUnitId])
+  @@index([tenantId, roleId])
+  @@map("memberships")
+}
+
+/// Bitácora de auditoría. SOLO INSERCIÓN: sin updatedAt, nunca se modifica ni borra.
+model AuditEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  /// null = acción del sistema.
+  actorId    String?  @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  before     Json?
+  after      Json?
+  /// ip, userAgent, requestId.
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, entityType, entityId])
+  @@map("audit_events")
+}

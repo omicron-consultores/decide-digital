@@ -4,7 +4,7 @@
 > **100%** = muestra online de Decide Digital funcionando con el caso de la implementación ENDE Andina (datos de demostración).
 > Un punto suma su porcentaje **solo cuando cumple su criterio de hecho** (normalmente un test o una verificación concreta). No hay porcentajes parciales.
 
-**Avance actual: 4%** (0.1 entregado; se confirma con la revisión de Kurt)
+**Avance actual: 10%** (F0 completa: 0.1, 0.2 y 0.3)
 
 Última actualización: 2026-11-13
 
@@ -15,8 +15,8 @@
 | # | Punto | % | Criterio de hecho | Estado |
 |---|---|---|---|---|
 | 0.1 | Plano del dominio y documentación base (`docs/`) | 4 | Documentos revisados por Kurt, con sus correcciones | Entregado |
-| 0.2 | Entorno de desarrollo: Node, Docker, Git, Claude Code | 3 | `node -v`, `docker compose version`, `claude --version` responden (ver `pasos/paso-01-entorno.md`) | Pendiente |
-| 0.3 | Repositorio `decide-digital`, esqueleto Next.js, `CLAUDE.md` y `docs/` en el repo | 3 | `npm run dev` abre la app; `docker compose up` levanta Postgres, SeaweedFS y Mailpit; primer commit en `main` (ver `pasos/paso-02-...`) | Pendiente |
+| 0.2 | Entorno de desarrollo: Node, Docker, Git, Claude Code | 3 | `node -v`, `docker compose version`, `claude --version` responden (ver `pasos/paso-01-entorno.md`) | Hecho |
+| 0.3 | Repositorio `decide-digital`, esqueleto Next.js, `CLAUDE.md` y `docs/` en el repo | 3 | `npm run dev` abre la app; `docker compose up` levanta Postgres, SeaweedFS y Mailpit; primer commit en `main` (ver `pasos/paso-02-...`) | Hecho |
 
 ## F1 — Cimientos · 25%
 

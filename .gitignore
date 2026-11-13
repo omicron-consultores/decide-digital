@@ -20,6 +20,9 @@
 # production
 /build
 
+# prisma (cliente generado: se recrea con `npx prisma generate`)
+/src/generated/
+
 # misc
 .DS_Store
 *.pem
