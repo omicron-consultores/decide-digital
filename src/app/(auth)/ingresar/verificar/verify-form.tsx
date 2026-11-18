@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,9 @@ export function VerifyForm() {
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
   const [pending, setPending] = useState(false);
+  // Mismo motivo que en sign-in-form.tsx: el estado se conserva entre navegaciones.
+  const [navigating, startNavigation] = useTransition();
+  const busy = pending || navigating;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,8 +40,11 @@ export function VerifyForm() {
       setPending(false);
       return;
     }
-    router.replace("/");
-    router.refresh();
+    setPending(false);
+    startNavigation(() => {
+      router.replace("/");
+      router.refresh();
+    });
   }
 
   function switchMode() {
@@ -73,8 +79,8 @@ export function VerifyForm() {
             : { placeholder: "xxxxx-xxxxx", spellCheck: false })}
         />
       </div>
-      <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Verificando…" : "Verificar"}
+      <Button type="submit" size="lg" disabled={busy}>
+        {busy ? "Verificando…" : "Verificar"}
       </Button>
       <Button type="button" variant="link" onClick={switchMode}>
         {mode === "totp" ? "Usar un código de respaldo" : "Usar el código de mi aplicación"}

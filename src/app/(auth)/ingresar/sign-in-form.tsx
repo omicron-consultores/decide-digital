@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,12 @@ export function SignInForm() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // Con cacheComponents, Next.js 16 conserva el estado de las páginas que dejas
+  // (React Activity). Si `pending` quedara en true, al volver a /ingresar el botón
+  // seguiría deshabilitado. La navegación va en una transición: `navigating` se
+  // apaga solo cuando termina, y `pending` se resetea siempre.
+  const [navigating, startNavigation] = useTransition();
+  const busy = pending || navigating;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,8 +39,11 @@ export function SignInForm() {
     // Contraseña correcta y doble factor activo → pedir el código.
     // Si no lo tiene activo, el inicio lo lleva a configurarlo.
     const needsCode = data !== null && "twoFactorRedirect" in data && data.twoFactorRedirect;
-    router.replace(needsCode ? "/ingresar/verificar" : "/");
-    router.refresh();
+    setPending(false);
+    startNavigation(() => {
+      router.replace(needsCode ? "/ingresar/verificar" : "/");
+      router.refresh();
+    });
   }
 
   return (
@@ -52,8 +61,8 @@ export function SignInForm() {
         <Label htmlFor="password">Contraseña</Label>
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
-      <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Ingresando…" : "Ingresar"}
+      <Button type="submit" size="lg" disabled={busy}>
+        {busy ? "Ingresando…" : "Ingresar"}
       </Button>
       <p className="text-center text-sm text-muted-foreground">
         ¿Olvidaste tu contraseña? Pide al administrador que la restablezca.
