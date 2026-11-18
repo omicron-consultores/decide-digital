@@ -6,7 +6,7 @@
 // - Modelos y campos en inglés (camelCase); tablas y columnas en snake_case vía @@map / @map.
 // - Ids UUID nativos de PostgreSQL (@db.Uuid).
 // - Ids de usuario (userId, actorId, updatedById) son String de texto: los genera
-//   Better Auth (punto 1.2), que no usa UUID. Por ahora sin relación a `user`.
+//   Better Auth, que no usa UUID. Membership.userId es clave foránea a `users`.
 // - Fechas en UTC como timestamptz.
 
 generator client {
@@ -146,7 +146,7 @@ model RolePermission {
 model Membership {
   id            String    @id @default(uuid()) @db.Uuid
   tenantId      String    @map("tenant_id") @db.Uuid
-  /// Id de usuario de Better Auth (tabla `user`, punto 1.2). Sin relación por ahora.
+  /// Usuario de Better Auth (tabla `users`).
   userId        String    @map("user_id")
   orgUnitId     String    @map("org_unit_id") @db.Uuid
   roleId        String    @map("role_id") @db.Uuid
@@ -158,10 +158,12 @@ model Membership {
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
   orgUnit OrgUnit @relation(fields: [orgUnitId], references: [id])
   role    Role    @relation(fields: [roleId], references: [id])
 
   @@unique([tenantId, userId])
+  @@index([userId])
   @@index([tenantId, orgUnitId])
   @@index([tenantId, roleId])
   @@map("memberships")
@@ -187,4 +189,105 @@ model AuditEvent {
   @@index([tenantId, createdAt])
   @@index([tenantId, entityType, entityId])
   @@map("audit_events")
+}
+
+// ---------------------------------------------------------------------------
+// Identidad (Better Auth, punto 1.2). D-005.
+//
+// Generado con `npx auth@1.7.23 generate --adapter prisma` y adaptado al estilo
+// del proyecto: tablas en plural y columnas en snake_case (@@map / @map), fechas
+// timestamptz. Los NOMBRES DE MODELO y de campo deben ser los que espera Better
+// Auth (User, Session, Account, Verification, TwoFactor; camelCase): no cambiarlos.
+// Si se agrega un plugin de Better Auth, volver a ejecutar el CLI y comparar.
+// ---------------------------------------------------------------------------
+
+/// Usuario (persona). Lo que puede hacer en cada cliente lo define Membership.
+model User {
+  id               String   @id
+  name             String
+  email            String   @unique
+  emailVerified    Boolean  @default(false) @map("email_verified")
+  image            String?
+  /// true solo después de verificar el primer código TOTP (plugin twoFactor).
+  twoFactorEnabled Boolean  @default(false) @map("two_factor_enabled")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions    Session[]
+  accounts    Account[]
+  twoFactors  TwoFactor[]
+  memberships Membership[]
+
+  @@map("users")
+}
+
+/// Sesión activa. La cookie del navegador guarda `token`.
+model Session {
+  id        String   @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Forma de ingreso del usuario. Con correo y contraseña: providerId = "credential"
+/// y `password` guarda el hash (nunca la contraseña).
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+/// Valores temporales de Better Auth (ej. desafío de doble factor en curso).
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+/// Secreto TOTP (cifrado) y códigos de respaldo (cifrados) del usuario.
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String    @map("backup_codes")
+  userId                  String    @map("user_id")
+  /// false mientras el usuario no haya ingresado el primer código.
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0) @map("failed_verification_count")
+  lockedUntil             DateTime? @map("locked_until") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@index([userId])
+  @@map("two_factors")
 }
