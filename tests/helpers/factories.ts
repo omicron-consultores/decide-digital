@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { OrgUnitKind, RoleScope } from "@/generated/prisma/client";
+import type { OrgUnitKind, PermissionCondition, RoleScope } from "@/generated/prisma/client";
 import { buildContext, type Ctx } from "@/server/context";
 import { prisma } from "@/server/db";
 
@@ -46,7 +46,13 @@ export async function createOrgUnit(
 
 export async function createRole(
   tenantId: string,
-  overrides: { key?: string; name?: string; scope?: RoleScope; permissions?: string[] } = {},
+  overrides: {
+    key?: string;
+    name?: string;
+    scope?: RoleScope;
+    /** Texto = sin condición; objeto = permiso con condición (spec 1.4). */
+    permissions?: Array<string | { permission: string; condition: PermissionCondition }>;
+  } = {},
 ) {
   const key = overrides.key ?? `rol-${unique()}`;
   const role = await prisma.role.create({
@@ -60,7 +66,11 @@ export async function createRole(
   const permissions = overrides.permissions ?? [];
   if (permissions.length > 0) {
     await prisma.rolePermission.createMany({
-      data: permissions.map((permission) => ({ tenantId, roleId: role.id, permission })),
+      data: permissions.map((grant) =>
+        typeof grant === "string"
+          ? { tenantId, roleId: role.id, permission: grant }
+          : { tenantId, roleId: role.id, ...grant },
+      ),
     });
   }
   return role;

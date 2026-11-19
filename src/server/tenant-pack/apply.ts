@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
-import type { TenantPack } from "./types";
+import { normalizeGrant, type TenantPack } from "./types";
 
 /**
  * Aplica un paquete de cliente a la base de datos de forma IDEMPOTENTE:
@@ -10,7 +10,8 @@ import type { TenantPack } from "./types";
  *   (slug; tenantId+code; tenantId+key). Si ya existen, se actualizan con los
  *   valores del paquete (el paquete es la fuente de verdad al ejecutar el seed).
  * - Permisos de cada rol: se sincronizan con la lista del paquete (se añaden los
- *   que faltan y se quitan los que sobran). Es configuración, no dato de negocio.
+ *   que faltan, se quitan los que sobran y se actualiza la condición de los que
+ *   ya existen). Es configuración, no dato de negocio.
  * - Lo que exista en la base y ya no esté en el paquete NO se borra ni se desactiva.
  *
  * Todo ocurre en una transacción: si algo falla, el cliente queda como estaba.
@@ -56,14 +57,27 @@ export async function applyTenantPack(prisma: PrismaClient, pack: TenantPack): P
         update: data,
       });
 
-      const permissions = [...new Set(role.permissions)];
+      // Un permiso repetido en el paquete es un error de configuración: fallar
+      // en vez de elegir en silencio una de las dos condiciones.
+      const grants = role.permissions.map(normalizeGrant);
+      const permissions = grants.map((grant) => grant.permission);
+      const duplicated = permissions.find((p, i) => permissions.indexOf(p) !== i);
+      if (duplicated) {
+        throw new Error(
+          `Paquete "${pack.tenant.slug}": el rol "${role.key}" repite el permiso "${duplicated}".`,
+        );
+      }
+
       await tx.rolePermission.deleteMany({
         where: { roleId: saved.id, permission: { notIn: permissions } },
       });
-      await tx.rolePermission.createMany({
-        data: permissions.map((permission) => ({ tenantId, roleId: saved.id, permission })),
-        skipDuplicates: true,
-      });
+      for (const { permission, condition } of grants) {
+        await tx.rolePermission.upsert({
+          where: { roleId_permission: { roleId: saved.id, permission } },
+          create: { tenantId, roleId: saved.id, permission, condition },
+          update: { condition },
+        });
+      }
     }
 
     for (const [key, value] of Object.entries(pack.settings)) {

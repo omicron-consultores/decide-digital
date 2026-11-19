@@ -34,6 +34,17 @@ enum RoleScope {
   @@map("role_scope")
 }
 
+/// Relación que debe tener el usuario con el recurso para usar un permiso
+/// (spec 1.4). NONE = sin condición; el resto lo evalúa can().
+enum PermissionCondition {
+  NONE
+  IS_RESPONSIBLE
+  IS_PROPOSER
+  IS_VALIDATOR
+
+  @@map("permission_condition")
+}
+
 /// Cliente (organización que usa la plataforma). Única tabla de negocio sin tenantId.
 model Tenant {
   id              String   @id @default(uuid()) @db.Uuid
@@ -130,9 +141,10 @@ model Role {
 /// (src/server/authz/permissions.ts). tenantId está denormalizado para que
 /// tenantDb() filtre esta tabla igual que las demás (regla 1 de 04-modelo-de-datos).
 model RolePermission {
-  tenantId   String @map("tenant_id") @db.Uuid
-  roleId     String @map("role_id") @db.Uuid
+  tenantId   String              @map("tenant_id") @db.Uuid
+  roleId     String              @map("role_id") @db.Uuid
   permission String
+  condition  PermissionCondition @default(NONE)
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
   role   Role   @relation(fields: [roleId], references: [id])
