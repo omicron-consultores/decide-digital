@@ -24,7 +24,11 @@ describe("buildContext (getContext sin la capa HTTP)", () => {
     const role = await createRole(tenant.id, {
       key: "gerente",
       scope: "ALL_UNITS",
-      permissions: ["topic.read", "dashboard.view"],
+      permissions: [
+        "topic.read",
+        "dashboard.view",
+        { permission: "commitment.update", condition: "IS_RESPONSIBLE" },
+      ],
     });
     return { tenant, unit, role };
   }
@@ -46,7 +50,13 @@ describe("buildContext (getContext sin la capa HTTP)", () => {
     expect(ctx.membership.roleKey).toBe("gerente");
     expect(ctx.membership.scope).toBe("ALL_UNITS");
     expect(ctx.membership.orgUnitId).toBe(unit.id);
-    expect([...ctx.membership.permissions].sort()).toEqual(["dashboard.view", "topic.read"]);
+    expect(new Map(ctx.membership.permissions)).toEqual(
+      new Map([
+        ["commitment.update", "IS_RESPONSIBLE"],
+        ["dashboard.view", "NONE"],
+        ["topic.read", "NONE"],
+      ]),
+    );
     expect(ctx.requestId).toMatch(/^[0-9a-f-]{36}$/);
   });
 

@@ -1,3 +1,4 @@
+import type { PermissionCondition } from "../authz/conditions";
 import type { Permission } from "../authz/permissions";
 
 /**
@@ -43,13 +44,30 @@ export interface OrgUnitDefinition {
   parentCode?: string;
 }
 
+/**
+ * Permiso concedido a un rol (spec 1.4, sección 5):
+ * - texto, ej. `"topic.read"` → sin condición;
+ * - objeto, ej. `{ permission: "commitment.update", condition: "IS_RESPONSIBLE" }`.
+ */
+export type PermissionGrant =
+  | Permission
+  | { permission: Permission; condition: PermissionCondition };
+
+/** Forma normalizada de un `PermissionGrant` (texto → condición `NONE`). */
+export function normalizeGrant(grant: PermissionGrant): {
+  permission: Permission;
+  condition: PermissionCondition;
+} {
+  return typeof grant === "string" ? { permission: grant, condition: "NONE" } : grant;
+}
+
 export interface RoleDefinition {
   /** Clave estable, ej. "GENERAL_MANAGER". */
   key: string;
   name: string;
   scope: RoleScope;
-  /** Permisos concedidos (las condiciones ◐ se evalúan en can()). */
-  permissions: readonly Permission[];
+  /** Permisos concedidos; los ◐ de la matriz llevan su condición (la evalúa can()). */
+  permissions: readonly PermissionGrant[];
 }
 
 export interface TenantPack {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { RoleScope } from "@/generated/prisma/client";
+import type { PermissionCondition, RoleScope } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 
 export interface ActiveMembership {
@@ -13,7 +13,7 @@ export interface ActiveMembership {
     key: string;
     name: string;
     scope: RoleScope;
-    permissions: { permission: string }[];
+    permissions: { permission: string; condition: PermissionCondition }[];
   };
 }
 
@@ -53,7 +53,7 @@ export async function getActiveMembership(userId: string): Promise<ActiveMembers
           key: true,
           name: true,
           scope: true,
-          permissions: { select: { permission: true } },
+          permissions: { select: { permission: true, condition: true } },
         },
       },
     },

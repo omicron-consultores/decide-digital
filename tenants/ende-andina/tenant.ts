@@ -27,8 +27,10 @@ export default defineTenantPack({
     { code: "AL", name: "Asesoría Legal", kind: "SUPPORT_UNIT", parentCode: "GG" },
   ],
 
-  // [H] Matriz v0 de docs/05-roles-y-permisos.md. Las celdas ◐ se conceden aquí;
-  // su condición (su unidad, si es responsable, si es validador...) la aplica can().
+  // [H] Matriz v0 de docs/05-roles-y-permisos.md (spec 1.4, sección 5).
+  // - ◐ "su unidad" / "alcance": lo cubre el alcance OWN_UNIT del rol.
+  // - ◐ "si es responsable / proponente / validador": objeto con `condition`.
+  // - ◐ "con justificación": regla de validación del módulo de temas, no de permisos.
   roles: [
     {
       key: "GENERAL_MANAGER",
@@ -46,10 +48,10 @@ export default defineTenantPack({
         "meeting.manage",
         "decision.record",
         "decision.cancel",
-        "commitment.update", // ◐ si es responsable
+        { permission: "commitment.update", condition: "IS_RESPONSIBLE" },
         "commitment.reschedule",
-        "commitment.submit_review", // ◐ si es responsable
-        "commitment.validate", // ◐ si es validador
+        { permission: "commitment.submit_review", condition: "IS_RESPONSIBLE" },
+        { permission: "commitment.validate", condition: "IS_VALIDATOR" },
         "commitment.cancel",
         "keyresult.manage",
         "dashboard.view",
@@ -73,7 +75,7 @@ export default defineTenantPack({
         "decision.record",
         "commitment.update",
         "commitment.reschedule",
-        "commitment.validate", // ◐ si es validador
+        { permission: "commitment.validate", condition: "IS_VALIDATOR" },
         "commitment.cancel",
         "keyresult.manage",
         "dashboard.view",
@@ -89,14 +91,14 @@ export default defineTenantPack({
         "topic.read", // ◐ su unidad + temas en agenda donde participa
         "topic.create",
         "topic.submit",
-        "topic.withdraw", // ◐ si es proponente
+        { permission: "topic.withdraw", condition: "IS_PROPOSER" },
         "topic.urgency_exception", // ◐ con justificación
         "document.upload",
         "document.read", // ◐ alcance
-        "commitment.update", // ◐ si es responsable
-        "commitment.reschedule", // ◐ si es responsable
-        "commitment.submit_review", // ◐ si es responsable
-        "commitment.validate", // ◐ si es validador
+        { permission: "commitment.update", condition: "IS_RESPONSIBLE" },
+        { permission: "commitment.reschedule", condition: "IS_RESPONSIBLE" },
+        { permission: "commitment.submit_review", condition: "IS_RESPONSIBLE" },
+        { permission: "commitment.validate", condition: "IS_VALIDATOR" },
         "keyresult.manage", // ◐ su unidad
         "dashboard.view", // ◐ su unidad
         "report.export", // ◐ su unidad

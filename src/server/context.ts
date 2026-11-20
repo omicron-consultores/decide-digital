@@ -7,6 +7,7 @@ import { cache } from "react";
 
 import type { RoleScope } from "@/generated/prisma/client";
 import { getActiveMembership } from "@/server/auth/membership";
+import type { PermissionCondition } from "@/server/authz/conditions";
 import { requireUser } from "@/server/auth/session";
 import { NoMembershipError } from "@/server/errors";
 import { tenantDb } from "@/server/tenant-db";
@@ -29,7 +30,11 @@ export type Ctx = {
     orgUnitId: string;
     /** Su unidad + todas las dependientes (para el alcance OWN_UNIT, punto 1.4). */
     orgUnitIds: string[];
-    permissions: ReadonlySet<string>;
+    /**
+     * Permisos del rol y la condición de cada uno (spec 1.4, regla 7).
+     * No consultar directamente: usar can() / assertCan() (src/server/authz/can.ts).
+     */
+    permissions: ReadonlyMap<string, PermissionCondition>;
     // Datos de presentación (inicio, encabezados). No usar para decidir permisos.
     roleName: string;
     orgUnitName: string;
@@ -70,7 +75,9 @@ export async function buildContext(userId: string): Promise<Ctx> {
       scope: membership.role.scope,
       orgUnitId: membership.orgUnit.id,
       orgUnitIds: collectSubtree(membership.orgUnit.id, units),
-      permissions: new Set(membership.role.permissions.map((p) => p.permission)),
+      permissions: new Map(
+        membership.role.permissions.map((p) => [p.permission, p.condition] as const),
+      ),
       roleName: membership.role.name,
       orgUnitName: membership.orgUnit.name,
       positionTitle: membership.positionTitle,
