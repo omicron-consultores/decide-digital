@@ -70,7 +70,7 @@ decide-digital/
 │   │   ├── context.ts         # getContext(): usuario, cliente, membresía
 │   │   ├── auth/              # configuración de Better Auth
 │   │   ├── authz/             # catálogo de permisos, can(), assertCan()
-│   │   ├── audit/             # recordAudit()
+│   │   ├── audit/             # audit(tx, ctx, …), catálogo de acciones, listAuditEvents
 │   │   ├── errors.ts          # errores de dominio (Forbidden, NotFound, InvalidTransition…)
 │   │   ├── adapters/
 │   │   │   ├── storage/       # interface StorageAdapter + implementación S3
@@ -103,7 +103,7 @@ Pantalla (src/app) → Server Action → servicio del módulo → (autoriza · v
 
 - Las pantallas y las Server Actions **nunca** usan Prisma directamente.
 - La Server Action obtiene el contexto con `getContext()` y llama al servicio.
-- El servicio hace, en este orden: `assertCan` → validación Zod → reglas de negocio y transición de estado → escritura en transacción → `recordAudit` dentro de la misma transacción → efectos secundarios (notificaciones/correo) **después** de confirmar.
+- El servicio hace, en este orden: `assertCan` → validación Zod → reglas de negocio y transición de estado → escritura en transacción → `audit(tx, ctx, …)` dentro de la misma transacción → efectos secundarios (notificaciones/correo) **después** de confirmar.
 
 ### 2. Contexto de petición
 

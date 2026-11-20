@@ -71,6 +71,12 @@ Estados: **Vigente** · **Propuesta** (a confirmar) · **Reemplazada**.
 - **Regla clave:** `src/` nunca importa de `tenants/`. El producto no sabe que existe ENDE Andina.
 - **Revisar si:** (a) aparece una segunda aplicación (por ejemplo un worker separado) → npm workspaces; (b) llegan clientes cuya configuración no debe ser visible para otros, o hay que entregar el código en depósito (escrow) a un cliente → mover cada `tenants/<slug>` a un repositorio privado propio que consuma versiones publicadas del producto.
 
+### D-015 — Eventos de auditoría sin cliente van al log del servidor · Vigente
+- **Decisión:** los eventos que no se pueden asociar a un cliente (ingreso fallido con un correo inexistente, usuario sin membresía activa) no se guardan en `audit_events`. Se escriben como log estructurado del servidor (una línea JSON con `type: "audit"`, la acción, el usuario si se conoce, la IP y el user-agent).
+- **Por qué:** `audit_events` exige `tenantId`, y todo acceso a ella pasa por el aislamiento por cliente (D-004). Un cliente "sistema" o un `tenantId` nulo abriría una excepción a ese aislamiento y mezclaría en la bitácora de negocio eventos que ningún cliente es dueño de ver.
+- **Consecuencia:** la retención y la consulta de esos eventos dependen del alojamiento (logs de la plataforma en staging, sistema de logs del cliente en producción). Se debe acordar con cada cliente al definir la infraestructura (P-01).
+- **Revisar si:** un cliente o la Contraloría exige que los intentos de ingreso fallidos consten en la misma bitácora. En ese caso, una tabla propia de eventos de seguridad, también de solo inserción.
+
 ## Pendientes (requieren información o decisión externa)
 
 | # | Pendiente | Quién decide | Afecta a |

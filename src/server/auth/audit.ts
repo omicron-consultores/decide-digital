@@ -1,16 +1,14 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
+import type { AuditAction } from "@/server/audit/actions";
 import { recordAudit } from "@/server/audit/record-audit";
 import { prisma } from "@/server/db";
 
 import { getActiveMembership } from "./membership";
 
-export type AuthAuditAction =
-  | "auth.login_succeeded"
-  | "auth.login_failed"
-  | "auth.two_factor_enabled"
-  | "auth.logout";
+/** Acciones `auth.*` del catálogo de auditoría (src/server/audit/actions.ts). */
+export type AuthAuditAction = Extract<AuditAction, `auth.${string}`>;
 
 interface AuthAuditInput {
   action: AuthAuditAction;
@@ -25,8 +23,8 @@ interface AuthAuditInput {
  *
  * `audit_events` exige `tenantId`, pero en el ingreso todavía no hay cliente:
  * se usa el de la membresía activa del usuario. Si no tiene (o no se le pudo
- * identificar), el evento va al log del servidor. TODO(1.5): revisar dónde
- * quedan los eventos sin cliente.
+ * identificar), el evento va al log del servidor como JSON con `type: "audit"`
+ * (D-015 en docs/08-decisiones.md).
  *
  * Nunca lanza: un fallo al auditar no debe impedir que alguien entre o salga,
  * pero se reporta en el log.

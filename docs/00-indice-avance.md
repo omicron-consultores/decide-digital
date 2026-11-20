@@ -8,9 +8,9 @@
 > (normalmente un test o una verificación concreta). No hay
 > porcentajes parciales.
 
-**Avance actual: 31%** (F0 completa: 0.1, 0.2 y 0.3; F1: 1.1, 1.2, 1.3 y 1.4)
+**Avance actual: 33%** (F0 completa: 0.1, 0.2 y 0.3; F1: 1.1, 1.2, 1.3, 1.4 y 1.5)
 
-Última actualización: 2026-11-19
+Última actualización: 2026-11-20
 
 ---
 
@@ -30,7 +30,7 @@
 | 1.2 | Autenticación con Better Auth + doble factor                                              | 6   | Un usuario de prueba entra con contraseña + código TOTP; sin 2FA no accede                             | Hecho     |
 | 1.3 | Contexto de cliente y aislamiento de datos                                                | 5   | **Test automático**: un usuario del cliente A no lee ni modifica datos del cliente B, ni cambiando IDs | Hecho     |
 | 1.4 | Autorización: catálogo de permisos y roles por cliente                                    | 5   | Tests: cada rol puede/no puede las acciones de la matriz v0 (`05-roles-y-permisos.md`)                 | Hecho     |
-| 1.5 | Auditoría de solo inserción                                                               | 2   | Toda escritura de negocio genera un `AuditEvent`; test lo verifica                                     | Pendiente |
+| 1.5 | Auditoría de solo inserción                                                               | 2   | Toda escritura de negocio genera un `AuditEvent`; test lo verifica                                     | Hecho     |
 | 1.6 | Staging online temprano (despliegue automático)                                           | 2   | Cada push a `main` publica la app en staging con datos ficticios                                       | Pendiente |
 
 **Hito A** (≈ 35%): aislamiento entre clientes y permisos
