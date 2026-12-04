@@ -24,11 +24,11 @@
    - `STAGING_DIRECT_URL` → **Session pooler** (puerto 5432 en el host del pooler), solo para migraciones y seed. **No** se usa la "Direct connection": en el plan gratuito es solo IPv6 y los runners de GitHub Actions no tienen IPv6.
    - Verificar en la documentación actual de Prisma 7 + `@prisma/adapter-pg` si el Transaction pooler requiere algún parámetro adicional en la cadena.
 4. **Workflow `ci.yml`** (en cada push y PR a cualquier rama): Node 24, `npm ci`, un PostgreSQL 17 de servicio para los tests, `lint`, `typecheck`, `test`.
-5. **Workflow `deploy-staging.yml`** (manual con `workflow_dispatch` y al publicar una etiqueta `v*`): repite las comprobaciones de CI; si pasan, `prisma migrate deploy` contra staging (`STAGING_DIRECT_URL`) y luego `netlify deploy --build --prod`. Si algo falla, no se publica.
+5. **Workflow `deploy-staging.yml`** (manual con `workflow_dispatch` y al publicar una etiqueta `v*`): repite las comprobaciones de CI; si pasan, `prisma migrate deploy` contra staging (`STAGING_DIRECT_URL`) y luego `netlify deploy --prod --context production` (la CLI v27 compila por defecto; `--build` ya no existe). Si algo falla, no se publica.
 6. **Secretos** solo en GitHub (Settings → Secrets) y en las variables de entorno del sitio en Netlify. Nunca en el repositorio.
 7. **Variables de la app en Netlify:** `DATABASE_URL` (pooled), `BETTER_AUTH_SECRET` (distinto al de desarrollo), `BETTER_AUTH_URL` (URL pública de staging). El correo y el almacenamiento no se usan todavía.
 8. **Seed de staging:** se ejecuta **una vez, a mano**, desde la computadora de Kurt contra la cadena Session pooler, con una `SEED_DEV_PASSWORD` **distinta y fuerte**. Nunca desde el workflow.
-9. **Staging no se indexa:** encabezado `X-Robots-Tag: noindex` en `netlify.toml`.
+9. **Staging no se indexa:** encabezado `X-Robots-Tag: noindex` en `netlify.toml` (archivos estáticos) y en `headers()` de `next.config.ts`, porque Netlify no aplica los encabezados de `netlify.toml` a las páginas generadas en el servidor. Se aplica en todos los ambientes: ninguna instancia de Decide Digital debe indexarse.
 10. **Next.js 16 en Netlify:** verificar en la documentación de Netlify que `cacheComponents` y `proxy.ts` están soportados. Si algo no lo está, **informar antes de cambiar la configuración de la app**.
 11. **Decisión D-016** reemplaza a D-010 (Kurt aprueba el texto): staging en Netlify Free vía GitHub Actions + PostgreSQL de Supabase Free; despliegue a pedido; repositorio privado; sin servicios pagos.
 12. El criterio del punto 1.6 en `00-indice-avance.md` se actualiza a: "CI en cada push; publicación en staging con un clic o con etiqueta de versión".

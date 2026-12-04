@@ -147,7 +147,7 @@ Errores de dominio tipados (`ForbiddenError`, `NotFoundError`, `InvalidTransitio
 | Ambiente | Dónde | Base de datos | Archivos | Correo | Datos |
 |---|---|---|---|---|---|
 | Desarrollo | PC de Kurt | Postgres en Docker | SeaweedFS en Docker | Mailpit (no envía de verdad) | Ficticios |
-| Staging | Nube (propuesta: Vercel + Supabase, D-010) | Postgres administrado | Storage S3-compatible | Desactivado o sandbox | Ficticios |
+| Staging | Nube (Netlify vía GitHub Actions + PostgreSQL de Supabase, D-016) | Postgres administrado (Supabase) | Storage S3-compatible (pendiente, 2.2) | Desactivado o sandbox | Ficticios |
 | Producción | Infraestructura aprobada por el cliente | La que defina el cliente | La que defina el cliente | SMTP institucional | Reales |
 
 Producción se entrega como **contenedores Docker** (F4.3). Por eso el código no depende de servicios propietarios de ningún proveedor.

@@ -1,0 +1,55 @@
+# Integración continua (spec 1.6, regla 4).
+# En cada push y PR: instalar, lint, typecheck y tests contra un PostgreSQL 17 temporal.
+# También se reutiliza desde deploy-staging.yml (workflow_call): no se publica sin CI en verde.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, typecheck y tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      # Mismo motor que compose.yml. Credenciales de un contenedor temporal del
+      # runner (se destruye al terminar): no son secretos.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: decide
+          POSTGRES_PASSWORD: decide
+          POSTGRES_DB: decide
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U decide"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # `postinstall` ejecuta `prisma generate` (cliente en src/generated/prisma).
+      - run: npm ci
+
+      # vitest.config.mts exige .env.test. Igual que en local: apunta a decide_test;
+      # tests/global-setup.ts crea la base si no existe y aplica `prisma migrate deploy`.
+      - name: Preparar .env.test
+        run: echo 'DATABASE_URL="postgresql://decide:decide@localhost:5432/decide_test"' > .env.test
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test

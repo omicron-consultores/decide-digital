@@ -31,7 +31,7 @@
 | 1.3 | Contexto de cliente y aislamiento de datos                                                | 5   | **Test automático**: un usuario del cliente A no lee ni modifica datos del cliente B, ni cambiando IDs | Hecho     |
 | 1.4 | Autorización: catálogo de permisos y roles por cliente                                    | 5   | Tests: cada rol puede/no puede las acciones de la matriz v0 (`05-roles-y-permisos.md`)                 | Hecho     |
 | 1.5 | Auditoría de solo inserción                                                               | 2   | Toda escritura de negocio genera un `AuditEvent`; test lo verifica                                     | Hecho     |
-| 1.6 | Staging online temprano (despliegue automático)                                           | 2   | Cada push a `main` publica la app en staging con datos ficticios                                       | Pendiente |
+| 1.6 | Staging online temprano (despliegue a pedido)                                             | 2   | CI en cada push; publicación en staging con un clic o con etiqueta de versión                          | Pendiente |
 
 **Hito A** (≈ 35%): aislamiento entre clientes y permisos
 demostrados con tests.
