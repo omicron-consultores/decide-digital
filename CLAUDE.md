@@ -38,7 +38,7 @@ Mailpit (correos de desarrollo): http://localhost:8025 · Almacenamiento S3 (Sea
 2. **Autorización en servidor.** Toda acción de un servicio empieza con `assertCan(ctx, '<permiso>', recurso)`. Ocultar botones en la UI es comodidad, no seguridad.
 3. **Validación con Zod** de toda entrada en el servidor (`schemas.ts` del módulo).
 4. **Transiciones de estado** solo mediante la máquina de estados del módulo (`state.ts`). Nunca asignar `status` directamente.
-5. **Auditoría.** Toda escritura de negocio llama a `recordAudit(tx, ...)` **dentro de la misma transacción**.
+5. **Auditoría.** Toda escritura de negocio llama a `audit(tx, ctx, ...)` (`src/server/audit/audit.ts`) **dentro de la misma transacción**, con una acción del catálogo `src/server/audit/actions.ts`.
 6. **Transacciones** para escrituras en varias tablas (`prisma.$transaction`). Correo y llamadas externas **fuera** de la transacción (guardar `Notification` con `emailStatus: PENDING`).
 7. **Sin borrado físico** de registros de negocio: anular con `cancelledAt`, `cancelledById`, `cancelReason`. `Decision` es inmutable.
 8. **Secretos** solo en `.env` (no se commitea). Mantener `.env.example` actualizado sin valores reales.

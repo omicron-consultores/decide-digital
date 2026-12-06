@@ -101,3 +101,34 @@ describe("applyTenantPack — condiciones de permiso", () => {
     expect(await prisma.tenant.count()).toBe(0);
   });
 });
+
+describe("applyTenantPack — auditoría (spec 1.5, regla 7)", () => {
+  it("registra config.tenant_pack_applied con actor sistema y un resumen", async () => {
+    await applyTenantPack(prisma, pack(["topic.read", "audit.read"]));
+
+    const tenant = await prisma.tenant.findUniqueOrThrow({ where: { slug: "cliente-pack" } });
+    const events = await prisma.auditEvent.findMany();
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      tenantId: tenant.id,
+      actorId: null,
+      action: "config.tenant_pack_applied",
+      entityType: "Tenant",
+      entityId: tenant.id,
+      after: {
+        slug: "cliente-pack",
+        orgUnits: ["U1"],
+        roles: [{ key: "rol-a", permissions: 2 }],
+        permissions: 2,
+      },
+    });
+    expect((events[0]!.after as { settings: string[] }).settings).toContain("keyResults.enabled");
+  });
+
+  it("si el paquete falla, no queda evento", async () => {
+    await expect(
+      applyTenantPack(prisma, pack(["topic.read", "topic.read"])),
+    ).rejects.toThrow();
+    expect(await prisma.auditEvent.count()).toBe(0);
+  });
+});

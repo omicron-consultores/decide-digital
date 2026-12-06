@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { recordAudit } from "../audit/record-audit";
 
 import { normalizeGrant, type TenantPack } from "./types";
 
@@ -13,6 +14,9 @@ import { normalizeGrant, type TenantPack } from "./types";
  *   que faltan, se quitan los que sobran y se actualiza la condición de los que
  *   ya existen). Es configuración, no dato de negocio.
  * - Lo que exista en la base y ya no esté en el paquete NO se borra ni se desactiva.
+ *
+ * - Al final registra `config.tenant_pack_applied` (actor = sistema) con un
+ *   resumen de lo aplicado (spec 1.5, regla 7).
  *
  * Todo ocurre en una transacción: si algo falla, el cliente queda como estaba.
  * Usa el cliente Prisma base a propósito: es una tarea de sistema (seed), no una
@@ -88,5 +92,23 @@ export async function applyTenantPack(prisma: PrismaClient, pack: TenantPack): P
         update: { value: json },
       });
     }
+
+    await recordAudit(tx, {
+      tenantId,
+      actorId: null,
+      action: "config.tenant_pack_applied",
+      entityType: "Tenant",
+      entityId: tenantId,
+      after: {
+        slug: pack.tenant.slug,
+        orgUnits: pack.orgUnits.map((unit) => unit.code),
+        roles: pack.roles.map((role) => ({
+          key: role.key,
+          permissions: role.permissions.length,
+        })),
+        permissions: pack.roles.reduce((total, role) => total + role.permissions.length, 0),
+        settings: Object.keys(pack.settings),
+      },
+    });
   });
 }

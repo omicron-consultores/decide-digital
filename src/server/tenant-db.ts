@@ -25,6 +25,23 @@ export type TenantScopedModel = (typeof TENANT_SCOPED_MODELS)[number];
 
 const SCOPED = new Set<string>(TENANT_SCOPED_MODELS);
 
+/**
+ * Modelos sin borrado físico (spec 1.5, regla 4; CLAUDE.md, regla 7): `delete` y
+ * `deleteMany` fallan. Los registros de negocio se anulan con `cancelledAt`.
+ * Se ampliará en F2 con Topic, Decision, Commitment, Document…
+ */
+export const NO_DELETE_MODELS = ["AuditEvent"] as const satisfies readonly TenantScopedModel[];
+
+/**
+ * Modelos de solo inserción (spec 1.5, regla 3): además de no borrarse, no se
+ * modifican (`update*`, `upsert`). Segunda barrera: el trigger de la migración
+ * `audit_append_only` en PostgreSQL.
+ */
+export const APPEND_ONLY_MODELS = ["AuditEvent"] as const satisfies readonly TenantScopedModel[];
+
+const NO_DELETE = new Set<string>([...NO_DELETE_MODELS, ...APPEND_ONLY_MODELS]);
+const APPEND_ONLY = new Set<string>(APPEND_ONLY_MODELS);
+
 /** Lecturas: se añade `tenantId` al `where`. */
 const READ_OPERATIONS = new Set([
   "findUnique",
@@ -70,7 +87,9 @@ type LooseData = Record<string, unknown>;
  * - con modelos sin `tenantId` (`Tenant`, tablas de Better Auth): no son de
  *   módulos de negocio; los usan auth/, tenant-pack/ y el seed con el cliente base;
  * - con SQL crudo (`$queryRaw`, `$executeRaw`…), que la extensión no puede filtrar;
- * - con escrituras que intentan fijar el cliente por relación (`tenant: {...}`).
+ * - con escrituras que intentan fijar el cliente por relación (`tenant: {...}`);
+ * - con `delete*` sobre `NO_DELETE_MODELS` y con `update*`/`upsert`/`delete*`
+ *   sobre `APPEND_ONLY_MODELS` (spec 1.5).
  *
  * NO cubre escrituras anidadas entre modelos de negocio (crear o conectar
  * registros relacionados dentro de otra escritura): ver regla 5 de la spec.
@@ -117,6 +136,15 @@ export function tenantDb(scope: TenantScope) {
             throw new Error(
               `tenantDb: el modelo ${model} no tiene tenantId y no se accede desde módulos de negocio.`,
             );
+          }
+
+          if (DELETE_OPERATIONS.has(operation) && NO_DELETE.has(model)) {
+            throw new Error(
+              `tenantDb: ${model} no admite borrado físico ("${operation}"). Anula el registro (cancelledAt).`,
+            );
+          }
+          if ((UPDATE_OPERATIONS.has(operation) || operation === "upsert") && APPEND_ONLY.has(model)) {
+            throw new Error(`tenantDb: ${model} es de solo inserción; "${operation}" no está permitido.`);
           }
 
           const input = (args ?? {}) as LooseArgs;

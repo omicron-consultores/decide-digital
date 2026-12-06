@@ -48,7 +48,7 @@ Estados: **Vigente** · **Propuesta** (a confirmar) · **Reemplazada**.
 ### D-009 — Idioma del código y de la interfaz · Vigente
 - **Decisión:** código, tablas y columnas en inglés; interfaz en español; terminología configurable por cliente.
 
-### D-010 — Staging en Vercel + Supabase con datos ficticios · Propuesta
+### D-010 — Staging en Vercel + Supabase con datos ficticios · Reemplazada por D-016
 - **Decisión:** el ambiente de pruebas publicado usa Vercel (app) y Supabase (PostgreSQL + Storage compatible con S3), solo con datos ficticios.
 - **Por qué:** cero operación de servidores, despliegue automático en cada push, Kurt ya conoce ambos.
 - **Límite:** no representa producción. La portabilidad se prueba aparte con la imagen Docker (F4.3).
@@ -70,6 +70,19 @@ Estados: **Vigente** · **Propuesta** (a confirmar) · **Reemplazada**.
 - **Por qué:** una sola aplicación y un solo desarrollador. Separar producto e implementación por carpetas da la misma claridad que varios paquetes, sin el costo de configurar y construir paquetes.
 - **Regla clave:** `src/` nunca importa de `tenants/`. El producto no sabe que existe ENDE Andina.
 - **Revisar si:** (a) aparece una segunda aplicación (por ejemplo un worker separado) → npm workspaces; (b) llegan clientes cuya configuración no debe ser visible para otros, o hay que entregar el código en depósito (escrow) a un cliente → mover cada `tenants/<slug>` a un repositorio privado propio que consuma versiones publicadas del producto.
+
+### D-015 — Eventos de auditoría sin cliente van al log del servidor · Vigente
+- **Decisión:** los eventos que no se pueden asociar a un cliente (ingreso fallido con un correo inexistente, usuario sin membresía activa) no se guardan en `audit_events`. Se escriben como log estructurado del servidor (una línea JSON con `type: "audit"`, la acción, el usuario si se conoce, la IP y el user-agent).
+- **Por qué:** `audit_events` exige `tenantId`, y todo acceso a ella pasa por el aislamiento por cliente (D-004). Un cliente "sistema" o un `tenantId` nulo abriría una excepción a ese aislamiento y mezclaría en la bitácora de negocio eventos que ningún cliente es dueño de ver.
+- **Consecuencia:** la retención y la consulta de esos eventos dependen del alojamiento (logs de la plataforma en staging, sistema de logs del cliente en producción). Se debe acordar con cada cliente al definir la infraestructura (P-01).
+- **Revisar si:** un cliente o la Contraloría exige que los intentos de ingreso fallidos consten en la misma bitácora. En ese caso, una tabla propia de eventos de seguridad, también de solo inserción.
+
+### D-016 — Staging en Netlify Free vía GitHub Actions + PostgreSQL de Supabase Free · Vigente
+- **Decisión:** CI en GitHub Actions en cada push y PR (lint, typecheck y tests contra un PostgreSQL 17 de servicio). Staging publicado en Netlify Free **desde GitHub Actions con Netlify CLI**, sin conectar el repositorio (que sigue **privado**), en una cuenta de Netlify separada para Decide Digital. Base de staging: solo el PostgreSQL de Supabase Free (us-east-2, Data API desactivada); la app usa el Transaction pooler y las migraciones el Session pooler. Despliegue **a pedido** (botón) y al crear una etiqueta `v*`, no en cada push. Solo datos ficticios.
+- **Por qué:** Vercel Free y Netlify Free/Personal no conectan repositorios privados de organizaciones de GitHub. Netlify Free funciona con créditos (15 por despliegue a producción, 300 al mes) y al agotarse pausa todos los proyectos de la cuenta. Se decidió no pagar servicios.
+- **Límites:** unos 20 despliegues al mes. Supabase pausa el proyecto tras ~7 días sin uso (se reanuda a mano). No representa producción: la portabilidad se prueba con la imagen Docker (F4.3).
+- **Alternativas:** plan Pro de Netlify o Vercel (~USD 20/mes), o un VPS con Docker.
+- **Reemplaza a:** D-010.
 
 ## Pendientes (requieren información o decisión externa)
 

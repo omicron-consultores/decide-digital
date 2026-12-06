@@ -1,0 +1,16 @@
+# Netlify — sitio de staging (spec 1.6 · D-016).
+# Sin secretos: las variables de la app se configuran en el panel de Netlify.
+# Next.js 16 no necesita configuración extra: Netlify usa automáticamente su
+# adaptador (@netlify/plugin-nextjs). No fijamos su versión (lo recomienda Netlify).
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+# Staging no se indexa. Ojo: Netlify aplica estos encabezados solo a archivos
+# estáticos; las páginas generadas en el servidor reciben el mismo encabezado
+# desde next.config.ts (headers()).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
