@@ -24,7 +24,7 @@ Que solo personas autorizadas entren a Decide Digital, con contraseña **y** un 
 6. **No se recuerda el dispositivo** en v0: el código se pide en cada ingreso.
 7. **Sesión:** dura como máximo 12 horas. Botón de cierre de sesión visible.
 8. **Protección contra intentos:** límite de intentos activado (Better Auth) y bloqueo temporal tras fallos repetidos del código.
-9. **Mensajes genéricos:** ante un fallo, "Correo o contraseña incorrectos". Nunca se revela si un correo existe.
+9. **Mensajes genéricos:** ante un fallo de credenciales, "Correo o contraseña incorrectos". Nunca se revela si un correo existe. Un error del servidor (5xx) muestra un mensaje propio de "problema del sistema": ocurre con cualquier correo, así que no revela nada, y no hace creer al usuario que su contraseña está mal.
 10. **Usuario sin pertenencia activa a un cliente:** entra, pero ve la pantalla "Sin acceso asignado". No ve datos.
 
 ## 4. Datos
