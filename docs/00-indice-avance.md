@@ -8,9 +8,9 @@
 > (normalmente un test o una verificación concreta). No hay
 > porcentajes parciales.
 
-**Avance actual: 33%** (F0 completa: 0.1, 0.2 y 0.3; F1: 1.1, 1.2, 1.3, 1.4 y 1.5)
+**Avance actual: 35%** (F0 completa: 0.1, 0.2 y 0.3; F1 completa: 1.1 a 1.6 → **Hito A**)
 
-Última actualización: 2026-11-20
+Última actualización: 2026-12-22
 
 ---
 
@@ -31,7 +31,7 @@
 | 1.3 | Contexto de cliente y aislamiento de datos                                                | 5   | **Test automático**: un usuario del cliente A no lee ni modifica datos del cliente B, ni cambiando IDs | Hecho     |
 | 1.4 | Autorización: catálogo de permisos y roles por cliente                                    | 5   | Tests: cada rol puede/no puede las acciones de la matriz v0 (`05-roles-y-permisos.md`)                 | Hecho     |
 | 1.5 | Auditoría de solo inserción                                                               | 2   | Toda escritura de negocio genera un `AuditEvent`; test lo verifica                                     | Hecho     |
-| 1.6 | Staging online temprano (despliegue a pedido)                                             | 2   | CI en cada push; publicación en staging con un clic o con etiqueta de versión                          | Pendiente |
+| 1.6 | Staging online temprano (despliegue a pedido)                                             | 2   | CI en cada push; publicación en staging con un clic o con etiqueta de versión                          | Hecho     |
 
 **Hito A** (≈ 35%): aislamiento entre clientes y permisos
 demostrados con tests.

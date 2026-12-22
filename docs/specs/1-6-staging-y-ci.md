@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Punto del índice | 1.6 (2%) |
-| Estado | Borrador para revisión de Kurt |
+| Estado | Hecho (2026-12-22) |
 | Depende de | 1.1–1.5 |
 
 ## 1. Objetivo
@@ -34,12 +34,12 @@
 12. El criterio del punto 1.6 en `00-indice-avance.md` se actualiza a: "CI en cada push; publicación en staging con un clic o con etiqueta de versión".
 
 ## 4. Criterios de aceptación
-- [ ] Un PR muestra en GitHub el check de CI en verde (y en rojo si se rompe un test).
-- [ ] El botón "Run workflow" de `deploy-staging` publica la app.
-- [ ] En la URL de staging se puede ingresar con un usuario de prueba, configurar el doble factor, ver el inicio y salir.
-- [ ] La respuesta de staging incluye `X-Robots-Tag: noindex`.
-- [ ] Ningún secreto en el repositorio (`git grep` de las cadenas de Supabase y del secreto no encuentra nada).
-- [ ] D-016 registrada y criterio del índice actualizado.
+- [x] Un PR muestra en GitHub el check de CI en verde (y en rojo si se rompe un test). *PR #5: run #2 en rojo, #4 en verde.*
+- [x] El botón "Run workflow" de `deploy-staging` publica la app. *Run #1 (2026-12-22): CI, 4 migraciones y publicación.*
+- [x] En la URL de staging se puede ingresar con un usuario de prueba, configurar el doble factor, ver el inicio y salir. *Probado por Kurt con `gg@ende-andina.demo.local` tras el seed manual.*
+- [x] La respuesta de staging incluye `X-Robots-Tag: noindex`.
+- [x] Ningún secreto en el repositorio (`git grep` de las cadenas de Supabase y del secreto no encuentra nada).
+- [x] D-016 registrada y criterio del índice actualizado.
 
 ## 5. Fuera de alcance
 Dominio propio · almacenamiento de archivos y correo en staging (llegan con 2.2 y 3.1) · imagen Docker de producción (F4.3) · ambientes de vista previa por PR.
