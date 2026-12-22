@@ -23,7 +23,20 @@ import { normalizeGrant, type TenantPack } from "./types";
  * acción de usuario, así que no pasa por tenantDb()/assertCan().
  */
 export async function applyTenantPack(prisma: PrismaClient, pack: TenantPack): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await prisma.$transaction(applyPack(pack), PACK_TRANSACTION_OPTIONS);
+}
+
+/**
+ * La transacción hace una consulta por unidad, rol, permiso y parámetro (decenas).
+ * Contra una base remota (seed de staging desde la computadora de Kurt hacia
+ * Supabase) cada consulta es un viaje de ~100–150 ms y se superan los 5 s que
+ * Prisma permite por defecto (error P2028). Es una tarea de sistema poco
+ * frecuente, así que se permite más tiempo en vez de partir la transacción.
+ */
+const PACK_TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 120_000 } as const;
+
+function applyPack(pack: TenantPack) {
+  return async (tx: Prisma.TransactionClient): Promise<void> => {
     const tenant = await tx.tenant.upsert({
       where: { slug: pack.tenant.slug },
       create: pack.tenant,
@@ -110,5 +123,5 @@ export async function applyTenantPack(prisma: PrismaClient, pack: TenantPack): P
         settings: Object.keys(pack.settings),
       },
     });
-  });
+  };
 }

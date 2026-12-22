@@ -10,10 +10,22 @@ interface AuthClientError {
 }
 
 export const GENERIC_SIGN_IN_ERROR = "Correo o contraseña incorrectos.";
+export const SERVER_ERROR =
+  "No pudimos completar el ingreso por un problema del sistema. Inténtalo de nuevo en unos minutos; si persiste, avisa al administrador.";
 const TOO_MANY_REQUESTS = "Demasiados intentos. Espera un minuto e inténtalo de nuevo.";
+
+/**
+ * Un error 5xx es un fallo del servidor (p. ej. sin conexión a la base), no de
+ * credenciales: decir "contraseña incorrecta" haría buscar el problema donde no
+ * está. No revela si un correo existe, porque ocurre con cualquier correo.
+ */
+function isServerError(error: AuthClientError): boolean {
+  return error.status !== undefined && error.status >= 500;
+}
 
 export function signInErrorMessage(error: AuthClientError): string {
   if (error.status === 429) return TOO_MANY_REQUESTS;
+  if (isServerError(error)) return SERVER_ERROR;
   return GENERIC_SIGN_IN_ERROR;
 }
 

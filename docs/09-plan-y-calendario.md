@@ -1,5 +1,7 @@
 # 09 — Plan y calendario
 
+> **Estado: en pausa** (2026-12-22). Sin noticias de la firma; las fechas de abajo no se actualizan hasta retomarlo.
+
 ## Supuestos
 
 - **Dedicación:** media jornada o algo más (~20–25 h/semana), más 1–2 h algunos fines de semana.
