@@ -78,3 +78,11 @@ Mailpit (correos de desarrollo): http://localhost:8025 · Almacenamiento S3 (Sea
 2. Resume: qué cambiaste, por qué, cómo probarlo, y cualquier `TODO(levantamiento)`.
 3. Propón el mensaje de commit (formato: `feat(topics): ...`, `fix(authz): ...`, `docs: ...`).
 4. Indica si corresponde actualizar `docs/00-indice-avance.md`.
+5. Actualiza `docs/ESTADO.md` (máximo 60 líneas; es para compartir con
+   alguien que no ve el repositorio): fecha, rama y último commit, si hay
+   cambios sin commit, avance real vs. índice, resultado real de lint,
+   typecheck y test (si no se pudo ejecutar, dilo y explica por qué),
+   decisiones nuevas, TODO(levantamiento) abiertos, bloqueos, preguntas
+   para Kurt y siguiente paso. Básate en el código, git y los tests, no
+   solo en los documentos. Sin secretos, contenido de `.env` ni datos
+   personales. Reescríbelo entero; no acumules historia.
